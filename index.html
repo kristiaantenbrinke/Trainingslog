@@ -106,7 +106,7 @@ input.txt{flex:1;min-width:0;background:var(--card);border:1px solid var(--line)
 .hrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:8px}
 .hrow .grow{min-width:0}
 .hx{font-weight:700}
-.who{font-size:11px;font-weight:700;color:var(--acc-ink);background:var(--acc);border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:2px}
+.who{font-size:11px;font-weight:700;color:#0e1014;background:var(--acc);border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:2px}
 .hv{text-align:right;flex:none;font-size:14px}
 .hv span{display:block;color:var(--mut);font-size:13px}
 .x{border:0;background:transparent;color:var(--mut);font-size:18px;cursor:pointer;padding:4px 6px;flex:none}
@@ -150,6 +150,7 @@ input.txt{flex:1;min-width:0;background:var(--card);border:1px solid var(--line)
 const SUPABASE_URL = "https://tvtrxpytcysiiwopmpgy.supabase.co";
 const SUPABASE_KEY = "sb_publishable_SIc-9OIXLiWwaTp3J0RRkA_EZKcDAXv";
 const PEOPLE = ["Kristiaan", "Rutger"];
+const COLORS = { Kristiaan: { acc: "#4ea4ff", ink: "#04172b" }, Rutger: { acc: "#ff9533", ink: "#2b1402" } };
 /* ======================== */
 const S = {
   me: PEOPLE.includes(load("me")) ? load("me") : PEOPLE[0],
@@ -273,16 +274,43 @@ async function sync(){
     S.sessions = (data.sessions || []).map(sessionFromServer).filter(s => s.date);
     S.outbox.forEach(applyOp);
     S.daysReady = S.logsReady = true; S.offline = false; S.err = ""; S.lastSync = Date.now(); S.phase = "app";
+    migrateSchema();
     if (!S.autoDayDone) { S.autoDayDone = true; autoDay(); }
     persist();
   } catch(e) {
     if (e.pin) logout(); else if (e.net) S.offline = true; else S.err = e.message;
   } finally { S.syncing = false; render(); }
 }
+/* Schema-update van 30 november 2026. Wordt per dag maar één keer toegepast:
+   alleen als die dag nog een van de verwijderde oefeningen bevat. Gelogde trainingen blijven altijd bewaard. */
+const SCHEMA_UPDATES = [
+  { id: "maandag", removed: ["Barbell Back Squat", "Machine Shoulder Press", "Dual Rope Pushdown", "Crunch"],
+    exercises: ["Ab Crunch", "Liggende Leg Curl", "Hyperextension for Glutes", "Flat Dumbbell Press", "Dumbbell Around the World Fly", "Lat Pulldowns", "Straight Arm Pulldown to Row (Bar)", "One Arm Dumbbell Preacher Curls"] },
+  { id: "woensdag", removed: ["Chest Supported Row", "Incline Dumbbell Press", "Incline Dumbbell Curl"],
+    exercises: ["Ab Crunch", "Bodyweight Lunges", "Barbell Romanian Deadlift", "Bulgarian Split Squats", "Standing Military Press", "Barbell Pullover", "Cross Cable Triceps Extensions", "Standing Calf Raises"] },
+  { id: "vrijdag", removed: ["Dumbbell Romanian Deadlift", "Dumbbell Y Raise", "Dumbbell Hammer Curl", "Reverse Crunch"],
+    exercises: ["Ab Crunch", "Liggende Leg Curl", "Leg Press, feet low", "Front Lat Pulldown", "Straight Arm Pulldown to Row (Bar)", "Flat Dumbbell Press", "Dumbbell Around the World Fly", "Liggende Dumbbell Triceps Extensions"] }
+];
+function migrateSchema(){
+  if (load("schema_2026_11_30") === "1") return;
+  SCHEMA_UPDATES.forEach(u => {
+    const day = S.days.find(d => d.id === u.id); if (!day) return;
+    const keys = (day.exercises || []).map(key);
+    if (!u.removed.some(r => keys.includes(key(r)))) return;
+    queue("tl_save_day", { p: dayToServer({ ...day, exercises: u.exercises }) });
+  });
+  store("schema_2026_11_30", "1");
+}
 function logout(){ S.pin = ""; store("pin", ""); S.phase = "pin"; render(); }
 
 /* ---------- views ---------- */
+function applyColors(){
+  const c = COLORS[S.me] || COLORS[PEOPLE[0]];
+  const r = document.documentElement.style;
+  r.setProperty("--acc", c.acc); r.setProperty("--acc-ink", c.ink);
+}
 function render(){
+  applyColors();
   const a = document.activeElement, id = a && a.id;
   let ss = null, se = null; try { ss = a.selectionStart; se = a.selectionEnd; } catch(e){}
   document.getElementById("people").innerHTML = PEOPLE.map(p => `<button class="${p===S.me?"on":""}" data-act="me" data-v="${esc(p)}">${esc(p)}</button>`).join("");
@@ -441,7 +469,7 @@ function vHist(){
     const names = [...new Set(g.items.map(l => l.dayName).filter(Boolean))].join(", ");
     const fin = S.sessions.some(s => s.date === g.date && (S.histWho === "all" || s.person === S.me));
     return `<div class="hday">${fmtLong(g.date)}${names ? ` <span>· ${esc(names)}</span>` : ""}${fin ? ` <span class="ok">· ✓ afgerond</span>` : ""}</div>` + g.items.map(l => `
-      <div class="hrow"><div class="grow"><div class="hx">${esc(l.exercise)}${S.histWho === "all" ? `<span class="who">${esc(l.person)}</span>` : ""}</div>${l.note ? `<div class="pnote">${esc(l.note)}</div>` : ""}</div>
+      <div class="hrow"><div class="grow"><div class="hx">${esc(l.exercise)}${S.histWho === "all" ? `<span class="who" style="background:${(COLORS[l.person] || {}).acc || "var(--acc)"}">${esc(l.person)}</span>` : ""}</div>${l.note ? `<div class="pnote">${esc(l.note)}</div>` : ""}</div>
       <div class="hv">${fmtRounds(l)}</div>
       <button class="x ${S.confirm === "log:" + l.id ? "sure" : ""}" data-act="delLog" data-id="${esc(l.id)}" aria-label="Verwijderen">${S.confirm === "log:" + l.id ? "Wis" : "×"}</button></div>`).join("");
   }).join("");
