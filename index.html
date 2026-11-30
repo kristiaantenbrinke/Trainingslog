@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Trainingslog">
+<meta name="apple-mobile-web-app-title" content="Gym Progression">
 <meta name="theme-color" content="#0e1014">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>Trainingslog</title>
+<title>Gym Progression</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -133,7 +133,7 @@ input.txt{flex:1;min-width:0;background:var(--card);border:1px solid var(--line)
 </head>
 <body>
 <header>
-  <div class="brand">Training<span>log</span></div>
+  <div class="brand">Gym <span>Progression</span></div>
   <div class="seg" id="people"></div>
 </header>
 <main id="app"><div class="loading">Laden…</div></main>
@@ -325,7 +325,7 @@ function view(){
   if (S.phase === "setup") return `<div class="pinbox"><h2>Kies jullie pincode</h2><p>Met deze code openen jij en Rutger de app. Kies minimaal 6 tekens en deel hem alleen met elkaar.</p>
     <input class="txt" id="pin1" data-s="pin1" type="password" inputmode="numeric" autocomplete="new-password" value="${esc(S.form.pin1||"")}">
     <button class="btn primary" data-act="setPin">Pincode instellen</button></div>`;
-  if (S.phase === "pin") return `<div class="pinbox"><h2>Welkom bij de Trainingslog</h2><p>Voer jullie pincode in.</p>
+  if (S.phase === "pin") return `<div class="pinbox"><h2>Welkom bij Gym Progression</h2><p>Voer jullie pincode in.</p>
     <input class="txt" id="pin2" data-s="pin2" type="password" inputmode="numeric" autocomplete="current-password" value="${esc(S.form.pin2||"")}">
     <button class="btn primary" data-act="login">Openen</button></div>`;
   let top = "";

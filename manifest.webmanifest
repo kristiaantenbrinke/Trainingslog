@@ -1,6 +1,6 @@
 {
-  "name": "Trainingslog",
-  "short_name": "Trainingslog",
+  "name": "Gym Progression",
+  "short_name": "Gym Progression",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
